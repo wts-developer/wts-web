@@ -237,6 +237,7 @@
           stackable: true,
           matchType: "none",
           termSystem: "online",
+          firstStartTerm: "2027-03",
           theme: ONLINE_THEME,
           description: "certificate program, no scholarships currently apply"
         },
@@ -502,8 +503,8 @@
     // term exists for MDiv/MAR, and their terms carry semester names.
     // September 2026 was removed once that term's enrollment closed, so
     // January 2027 is the earliest start on either calendar. A program
-    // whose own deadline for that term has passed sets firstStartTerm (MAC
-    // and MATS: March 2027). The first choice listed is the default.
+    // whose own deadline for that term has passed sets firstStartTerm (MAC,
+    // MATS and TSC: March 2027). The first choice listed is the default.
     const START_TERM_KEYS = ["2027-01", "2027-03", "2027-06", "2027-09"];
 
     function refreshStartTermOptions(program) {
