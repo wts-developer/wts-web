@@ -18,6 +18,7 @@
           enrollmentStatus: { fullTime: 6, halfTime: 2 },
           bucket: "online",
           termSystem: "online",
+          firstStartTerm: "2027-03",
           theme: ONLINE_THEME,
           description: "dollar-for-dollar match up to $5,000"
         },
@@ -36,6 +37,7 @@
           enrollmentStatus: { fullTime: 6, halfTime: 2 },
           bucket: "online",
           termSystem: "online",
+          firstStartTerm: "2027-03",
           theme: ONLINE_THEME,
           description: "dollar-for-dollar match up to 25% of tuition, combined reduction up to 50%"
         },
@@ -450,14 +452,17 @@
     // The start-term choices depend on the program's calendar: no March
     // term exists for MDiv/MAR, and their terms carry semester names.
     // September 2026 was removed once that term's enrollment closed, so
-    // January 2027 is the earliest (and default) start.
+    // January 2027 is the earliest start on either calendar. A program
+    // whose own deadline for that term has passed sets firstStartTerm (MAC
+    // and MATS: March 2027). The first choice listed is the default.
     const START_TERM_KEYS = ["2027-01", "2027-03", "2027-06", "2027-09"];
 
     function refreshStartTermOptions(program) {
       if (!els.startTerm) return;
       const cycle = cycleFor(program.termSystem);
       const current = els.startTerm.value;
-      const valid = START_TERM_KEYS.filter(k => cycle.includes(k.split("-")[1]));
+      const valid = START_TERM_KEYS.filter(k => cycle.includes(k.split("-")[1])
+        && k >= (program.firstStartTerm || START_TERM_KEYS[0]));
       els.startTerm.innerHTML = valid
         .map(k => `<option value="${k}">${termLabel(k, program.termSystem)}</option>`)
         .join("");
