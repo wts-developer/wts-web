@@ -925,9 +925,10 @@
     // proportion to its tuition, so support covers the same share of
     // every term and the pie's shares hold in both phases. Matches that
     // do not simply scale with tuition (MATS, online MDiv and MAR) are
-    // split by termSupport() instead. Rounded half-up to whole dollars like
-    // every other figure; the student's cost is the rounded tuition less
-    // the rounded support, so each phase's tiles still add up.
+    // split by termSupport() instead. Shown to the cent, unlike the
+    // whole-dollar full-program figures, so an even share reads as what
+    // it is; the student's cost is the rounded tuition less the rounded
+    // support, so each phase's tiles still add up.
     function costPhases(rows) {
       const groups = [rows.filter(row => row.rate === CONFIG.currentRate),
         rows.filter(row => row.rate !== CONFIG.currentRate)].filter(group => group.length);
@@ -991,15 +992,16 @@
       if (els.mixTitle) els.mixTitle.textContent = perTerm ? `${MIX_TITLE} Per Term` : MIX_TITLE;
       if (!perTerm) return;
       const unit = '<span class="per-term-unit"> / term</span>';
+      const cents = value => Math.round(value * 100) / 100;
       const phases = costPhases(rows).map(phase => {
-        const gross = Math.round(tiles.gross * phase.share);
+        const gross = cents(tiles.gross * phase.share);
         const own = tiles.support?.[rows.indexOf(phase.row)];
-        const match = Math.round(own ? own.match : tiles.match * phase.share);
-        const raised = Math.round(own ? own.raised : tiles.raised * phase.share);
+        const match = cents(own ? own.match : tiles.match * phase.share);
+        const raised = cents(own ? own.raised : tiles.raised * phase.share);
         return {
           when: phase.when, gross, match, raised,
-          net: Math.max(0, gross - match - raised),
-          sbc: Math.round(tiles.sbc * phase.share)
+          net: cents(Math.max(0, gross - match - raised)),
+          sbc: cents(tiles.sbc * phase.share)
         };
       });
       const split = phases.length > 1;
@@ -1007,11 +1009,11 @@
       const differs = key => split && phases[0][key] !== phases[1][key];
       const tileHtml = key => differs(key)
         ? phases.map(phase =>
-          `<span class="phase-line">${money(phase[key])}${unit}</span><span class="phase-when">${phase.when}</span>`).join("")
-        : money(phases[0][key]) + unit;
+          `<span class="phase-line">${money(phase[key], true)}${unit}</span><span class="phase-when">${phase.when}</span>`).join("")
+        : money(phases[0][key], true) + unit;
       const legendHtml = key => differs(key)
-        ? `${money(phases[0][key])}${unit}<span class="phase-then">then ${money(phases[1][key])}</span>`
-        : money(phases[0][key]) + unit;
+        ? `${money(phases[0][key], true)}${unit}<span class="phase-then">then ${money(phases[1][key], true)}</span>`
+        : money(phases[0][key], true) + unit;
       [[els.miniGross, "gross"], [els.miniMatch, "match"], [els.miniRemaining, "raised"],
         [els.netPrice, "net"], [els.miniSbcScholarship, "sbc"]].forEach(([el, key]) => {
         if (el) el.innerHTML = tileHtml(key);
