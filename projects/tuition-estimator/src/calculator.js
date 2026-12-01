@@ -921,7 +921,9 @@
     // that crosses the rate change (the $750 rate from June/Summer 2027)
     // shows one figure per rate. A term gets its share of every tile in
     // proportion to its tuition, so support covers the same share of
-    // every term and the pie's shares hold in both phases. Rounded half-up to whole dollars like
+    // every term and the pie's shares hold in both phases. A flat match
+    // (MATS) and the support it matches are spread evenly by
+    // flatTermSupport() instead. Rounded half-up to whole dollars like
     // every other figure; the student's cost is the rounded tuition less
     // the rounded support, so each phase's tiles still add up.
     function costPhases(rows) {
@@ -936,8 +938,32 @@
           : idx === 0 ? `${count} ${termWord} through ${group[count - 1].label}`
           : `${count} ${termWord} from ${group[0].label}`;
         // The phase's first term is a full one; only the plan's last can be short.
-        return { share: tuition > 0 ? group[0].tuition / tuition : 1 / rows.length, when };
+        return { row: group[0], share: tuition > 0 ? group[0].tuition / tuition : 1 / rows.length, when };
       });
+    }
+
+    // A flat dollar amount divided evenly over the terms, whatever each
+    // term's tuition. No term takes more than its tuition; the excess
+    // moves to the terms that still have room. Returns one
+    // { raised, match } per row.
+    function flatTermSupport(rows, raised, match) {
+      const total = raised + match;
+      const amounts = rows.map(() => 0);
+      let left = total;
+      let open = rows.map((row, idx) => idx);
+      while (open.length && left > 0) {
+        const even = left / open.length;
+        const filled = open.filter(idx => rows[idx].tuition <= even);
+        (filled.length ? filled : open).forEach(idx => {
+          amounts[idx] = filled.length ? rows[idx].tuition : even;
+          left -= amounts[idx];
+        });
+        open = filled.length ? open.filter(idx => !filled.includes(idx)) : [];
+      }
+      return amounts.map(amount => ({
+        raised: total > 0 ? amount * raised / total : 0,
+        match: total > 0 ? amount * match / total : 0
+      }));
     }
 
     function renderCostView(program, rows, creditsPerTerm, tiles) {
@@ -953,8 +979,9 @@
       const unit = '<span class="per-term-unit"> / term</span>';
       const phases = costPhases(rows).map(phase => {
         const gross = Math.round(tiles.gross * phase.share);
-        const match = Math.round(tiles.match * phase.share);
-        const raised = Math.round(tiles.raised * phase.share);
+        const flat = tiles.flatSupport?.[rows.indexOf(phase.row)];
+        const match = Math.round(flat ? flat.match : tiles.match * phase.share);
+        const raised = Math.round(flat ? flat.raised : tiles.raised * phase.share);
         return {
           when: phase.when, gross, match, raised,
           net: Math.max(0, gross - match - raised),
@@ -962,11 +989,13 @@
         };
       });
       const split = phases.length > 1;
-      const tileHtml = key => split
+      // A figure that is the same at both rates (flat support, $0) shows once.
+      const differs = key => split && phases[0][key] !== phases[1][key];
+      const tileHtml = key => differs(key)
         ? phases.map(phase =>
           `<span class="phase-line">${money(phase[key])}${unit}</span><span class="phase-when">${phase.when}</span>`).join("")
         : money(phases[0][key]) + unit;
-      const legendHtml = key => split
+      const legendHtml = key => differs(key)
         ? `${money(phases[0][key])}${unit}<span class="phase-then">then ${money(phases[1][key])}</span>`
         : money(phases[0][key]) + unit;
       [[els.miniGross, "gross"], [els.miniMatch, "match"], [els.miniRemaining, "raised"],
@@ -984,9 +1013,13 @@
       const fee = tiles.sbcFee > 0 ? " The SBC recognition fee is spread across terms." : "";
       const last = rows[n - 1];
       const shortLast = n > 1 && last.credits < rows[0].credits
-        ? ` Your last term has ${num(last.credits)} credits, so it costs less.` : "";
+        ? ` Your last term has ${num(last.credits)} ${last.credits === 1 ? "credit" : "credits"}, so it costs less.` : "";
+      const supportNote = tiles.raised + tiles.match === 0 ? ""
+        : tiles.flatSupport
+        ? " Support is spread evenly across terms, up to each term's tuition. The chart shows the full-program mix."
+        : " Support covers the same share of every term.";
       els.perTermNote.textContent = split
-        ? `${pace}. Credits cost ${money(CONFIG.currentRate)} before ${boundary} and ${money(CONFIG.futureRate)} from then on, so terms on each rate are shown separately. Support covers the same share of every term.${shortLast}${fee}`
+        ? `${pace}. Credits cost ${money(CONFIG.currentRate)} before ${boundary} and ${money(CONFIG.futureRate)} from then on, so terms on each rate are shown separately.${supportNote}${shortLast}${fee}`
         : `${pace}.${shortLast}${fee}`;
     }
 
@@ -1196,8 +1229,12 @@
       els.legendMatch.textContent = money(pieWtsScholarshipSupport);
 
       els.termCountLabel.textContent = `${rows.length} ${rows.length === 1 ? "term" : "terms"}`;
+      // A fixed-dollar match and the support it matches do not scale with
+      // tuition; a percent-tuition scholarship does.
+      const flatSupport = program.matchType === "fixedCap" && !isPercentScholarship
+        ? flatTermSupport(rows, fundsApplied, totalWtsAid) : null;
       renderCostView(program, rows, creditsPerTerm, {
-        gross: pieTotal, match: pieWtsScholarshipSupport, raised: fundsApplied,
+        flatSupport, gross: pieTotal, match: pieWtsScholarshipSupport, raised: fundsApplied,
         net: totalOutOfPocket, sbc: sbcRecognitionScholarship, sbcFee: sbcRecognitionFee
       });
       renderEnrollmentToggle(program, creditsPerTerm);
@@ -1205,9 +1242,9 @@
       const raisedRatio = gross > 0 ? fundsApplied / gross : 0;
       const matchRatio = gross > 0 ? totalWtsAid / gross : 0;
 
-      els.termTable.innerHTML = rows.map(row => {
-        const raised = row.tuition * raisedRatio;
-        const match = row.tuition * matchRatio;
+      els.termTable.innerHTML = rows.map((row, idx) => {
+        const raised = flatSupport ? flatSupport[idx].raised : row.tuition * raisedRatio;
+        const match = flatSupport ? flatSupport[idx].match : row.tuition * matchRatio;
         const net = Math.max(0, row.tuition - raised - match);
         return `
           <tr>
