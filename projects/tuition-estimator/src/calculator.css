@@ -783,6 +783,17 @@
       color: rgba(255,255,255,.75);
     }
 
+    .match-footnote .trademark-notice {
+      display: block;
+      margin-top: 8px;
+    }
+
+    .match-footnote .trademark-notice a {
+      color: inherit;
+      text-decoration: underline;
+      overflow-wrap: anywhere;
+    }
+
     .mini .mini-label {
       font-family: var(--mono);
       text-transform: uppercase;
