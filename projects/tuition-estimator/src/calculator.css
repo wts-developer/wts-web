@@ -788,6 +788,10 @@
       margin-top: 8px;
     }
 
+    .match-footnote .trademark-notice.alone {
+      margin-top: 0;
+    }
+
     .match-footnote .trademark-notice a {
       color: inherit;
       text-decoration: underline;

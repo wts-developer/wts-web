@@ -851,25 +851,24 @@
     const MATCH_FOOTNOTE = "*Westminster only matches support from churches, ministry partners, employers, family, and friends. Funds from the GI Bill®, denominational scholarships, and other sources still lower your estimated cost but do not count toward the match.";
 
     // VA's trademark terms ask for this attribution wherever the GI Bill
-    // mark appears, so it follows the footnote whenever that names it.
+    // mark appears. The step 2 support note names it for every program, so
+    // the notice always closes the results, under any footnote text.
     const GI_BILL_NOTICE = "GI Bill® is a registered trademark of the U.S. Department of Veterans Affairs (VA). More information about education benefits offered by VA is available at the official U.S. government Web site at ";
     const GI_BILL_URL = "https://www.benefits.va.gov/gibill";
 
     function setResultFootnote(parts) {
       const text = parts.filter(Boolean).join(" ");
       els.resultFootnote.textContent = text;
-      els.resultFootnote.hidden = !text;
-      if (text.includes("GI Bill®")) {
-        const notice = document.createElement("span");
-        notice.className = "trademark-notice";
-        const link = document.createElement("a");
-        link.href = GI_BILL_URL;
-        link.target = "_blank";
-        link.rel = "noopener";
-        link.textContent = GI_BILL_URL;
-        notice.append(GI_BILL_NOTICE, link, ".");
-        els.resultFootnote.append(notice);
-      }
+      els.resultFootnote.hidden = false;
+      const notice = document.createElement("span");
+      notice.className = text ? "trademark-notice" : "trademark-notice alone";
+      const link = document.createElement("a");
+      link.href = GI_BILL_URL;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = GI_BILL_URL;
+      notice.append(GI_BILL_NOTICE, link, ".");
+      els.resultFootnote.append(notice);
     }
 
     // Whether the Outside Support tile carries the asterisk pointing at the
