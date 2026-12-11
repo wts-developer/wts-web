@@ -848,7 +848,7 @@
       `).join("");
     }
 
-    const MATCH_FOOTNOTE = "*Westminster only matches support from churches, ministry partners, employers, family, and friends. Funds from the GI Bill, denominational scholarships, and other sources still lower your estimated cost but do not count toward the match.";
+    const MATCH_FOOTNOTE = "*Westminster only matches support from churches, ministry partners, employers, family, and friends. Funds from the GI Bill®, denominational scholarships, and other sources still lower your estimated cost but do not count toward the match.";
 
     function setResultFootnote(parts) {
       const text = parts.filter(Boolean).join(" ");
